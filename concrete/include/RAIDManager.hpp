@@ -22,6 +22,11 @@ namespace ilrd_166_7
 
         Minions GetMinionProxy(size_t offset);
 
+        // True if [offset, offset + size) lies inside the drive and inside a
+        // single block. A request crossing a block boundary would spill into the
+        // next region of the minion's file (the backup copy of another block).
+        static bool IsValidRange(size_t offset, size_t size);
+
     private:
         std::vector<std::shared_ptr<IMinionProxy>> m_minions;
     }; // RaidManager

@@ -1,21 +1,21 @@
 #include <cstring>
 #include <iostream>
 #include <array>
+#include <vector>
 
 #include "NetworkUtils.h"
 #include "Handleton.hpp"
 #include "Factory.hpp"
 #include "NBDProxy.hpp"
+#include "DriveConfig.hpp"
 #include "ResponseManager.hpp"
 
 using namespace std;
 namespace ilrd_166_7
 {
-    static const int PORT = 8080;
-
     ResponseManager::ResponseManager() : m_reactor(&m_listener)
     {
-        m_udp = SocketCreate(SOCK_DGRAM, &m_master_add, PORT);
+        m_udp = SocketCreate(SOCK_DGRAM, &m_master_add, config::MASTER_RESPONSE_PORT);
         SocketBind(m_udp, &m_master_add);
 
         m_reactor.Register(
@@ -29,35 +29,47 @@ namespace ilrd_166_7
 
     ResponseManager::~ResponseManager()
     {
-        SocketClose(m_udp);
-
+        // Stop the reactor before closing its socket, otherwise select() runs on
+        // a closed fd and throws inside the reactor thread.
         m_reactor.Stop();
 
         if (m_thread.joinable())
         {
             m_thread.join();
         }
+
+        SocketClose(m_udp);
     }
 
     void ResponseManager::RegisterUID(const UID &command_uid, const char *nbd_uid)
     {
-        unique_lock<std::mutex> lock(m_lock);
-        array<char, 8> handle_array;
-        memcpy(handle_array.data(), nbd_uid, 8);
-        m_command_uid_map.insert({command_uid, handle_array});
+        lock_guard<std::mutex> lock(m_lock);
+
+        Entry entry{};
+        memcpy(entry.m_nbd_uid.data(), nbd_uid, entry.m_nbd_uid.size());
+        entry.m_failures = 0;
+
+        m_command_uid_map.insert({command_uid, entry});
     }
 
-    bool ResponseManager::IsUIDExists(const UID &command_uid)
+    ResponseManager::State ResponseManager::GetState(const UID &command_uid)
     {
-        unique_lock<std::mutex> lock(m_lock);
+        lock_guard<std::mutex> lock(m_lock);
 
         auto it = m_command_uid_map.find(command_uid);
         if (it == m_command_uid_map.end())
         {
-            return false;
+            return {false, 0};
         }
 
-        return true;
+        return {true, it->second.m_failures};
+    }
+
+    bool ResponseManager::Unregister(const UID &command_uid)
+    {
+        lock_guard<std::mutex> lock(m_lock);
+
+        return m_command_uid_map.erase(command_uid) > 0;
     }
 
     void ResponseManager::GotResponse(int fd, Mode mode)
@@ -71,21 +83,34 @@ namespace ilrd_166_7
 
             auto nbd_proxy = Handleton<NBDProxy>::GetInstance();
 
+            lock_guard<std::mutex> lock(m_lock);
+
+            auto it = m_command_uid_map.find(msg->GetUID());
+            if (it == m_command_uid_map.end())
             {
-                lock_guard<std::mutex> lock(m_lock);
-                auto nbd_uid = m_command_uid_map.at(msg->GetUID()).data();
-
-                if (msg->GetKey() == AbstractResponseMessage::MSG_TYPE::READ)
-                {
-                    nbd_proxy->ReadResponse(
-                        nbd_uid,
-                        msg->GetSize(),
-                        dynamic_pointer_cast<ResponseReadMessage>(msg)->GetBuffer()
-                    );
-                }
-
-                m_command_uid_map.erase(msg->GetUID());
+                // Late or duplicate response (the command already finished or timed out).
+                return;
             }
+
+            // Minions send status 1 on success, 0 on failure.
+            if (msg->GetStatus() == 0)
+            {
+                // Leave the command registered; its async functor decides whether
+                // to retry on the backup minion or fail the request.
+                ++it->second.m_failures;
+                return;
+            }
+
+            if (msg->GetKey() == AbstractResponseMessage::MSG_TYPE::READ)
+            {
+                nbd_proxy->ReadResponse(
+                    it->second.m_nbd_uid.data(),
+                    msg->GetSize(),
+                    dynamic_pointer_cast<ResponseReadMessage>(msg)->GetBuffer()
+                );
+            }
+
+            m_command_uid_map.erase(it);
         }
 
         catch (const std::exception &e)

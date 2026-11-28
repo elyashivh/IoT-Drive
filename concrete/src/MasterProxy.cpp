@@ -6,26 +6,26 @@
 #include "MinionReadArgs.hpp"
 #include "MinionWriteArgs.hpp"
 #include "MasterProxy.hpp"
+#include "DriveConfig.hpp"
 
 namespace ilrd_166_7
 {
-    static const int PORT_SEND = 8080;
+    static u_int16_t s_listen_port = config::MinionPort(0);
+    static std::string s_file_path = "./minions/minion_1.txt";
 
-#ifndef PORT_REC
-    #define PORT_REC 8000
-#endif
-
-#ifndef FILE_PATH
-    #define FILE_PATH "./minions/minion_1.txt"
-#endif
-
-    MasterProxy::MasterProxy() : m_file(FILE_PATH)
+    void MasterProxy::Configure(u_int16_t listen_port, const std::string &file_path)
     {
-        m_udp_rec = SocketCreate(SOCK_DGRAM, &m_minion_add, PORT_REC);
+        s_listen_port = listen_port;
+        s_file_path = file_path;
+    }
+
+    MasterProxy::MasterProxy() : m_file(s_file_path)
+    {
+        m_udp_rec = SocketCreate(SOCK_DGRAM, &m_minion_add, s_listen_port);
         SocketBind(m_udp_rec, &m_minion_add);
 
-        m_udp_send = SocketCreate(SOCK_DGRAM, &m_master_add, PORT_SEND);
-        ConvertIP(m_udp_send, "127.0.0.1", &m_master_add);
+        m_udp_send = SocketCreate(SOCK_DGRAM, &m_master_add, config::MASTER_RESPONSE_PORT);
+        ConvertIP(m_udp_send, config::MASTER_IP, &m_master_add);
     }
 
     MasterProxy::~MasterProxy()

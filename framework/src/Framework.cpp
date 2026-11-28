@@ -41,7 +41,17 @@ namespace ilrd_166_7
     InputMediator::InputMediator(IInputProxy *proxy, fdAndMode fdMode) : m_pInputProxy(proxy), m_fdMode(fdMode) { /*empty*/ }
     void InputMediator::operator()(int fd, Mode mode)
     {
+        (void)fd;
+        (void)mode;
+
         std::shared_ptr<IKeyArgs> args = m_pInputProxy->GetKeyArgs(m_fdMode);
+
+        // Proxies return nullptr for requests they already answered themselves
+        // (e.g. NBD FLUSH/TRIM/DISC). There is no command to run for those.
+        if (!args)
+        {
+            return;
+        }
         shared_ptr<ThreadPool::ITask> currTask(new TPTask(args));
         ThreadPool::Priority currPriority = ThreadPool::Priority::MEDIUM;
 

@@ -20,12 +20,14 @@ namespace ilrd_166_7
     class IKeyArgs
     {
     public:
+        virtual ~IKeyArgs() = default;
         virtual int GetKey() = 0; // For factory
     }; // end IKeyArgs
 
     class IInputProxy
     {
     public:
+        virtual ~IInputProxy() = default;
         virtual std::shared_ptr<IKeyArgs> GetKeyArgs(fdAndMode fdMode) = 0;
     }; // end IInputProxy
 
@@ -44,6 +46,7 @@ namespace ilrd_166_7
     class ICommand
     {
     public:
+        virtual ~ICommand() = default;
         virtual asyncInjectionFunctor Run(std::shared_ptr<IKeyArgs>) = 0;
     }; // ICommand
 

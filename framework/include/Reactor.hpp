@@ -3,6 +3,7 @@
 #include <vector>
 #include <functional>
 #include <map>
+#include <atomic>
 
 namespace ilrd_166_7
 {
@@ -74,7 +75,7 @@ namespace ilrd_166_7
     private:
         IListener *m_pListener;
         std::map<fdAndMode, std::function<void()>> m_fdModeToCB;
-        bool m_running;
+        std::atomic<bool> m_running{false};
 
     }; // end Reactor
 

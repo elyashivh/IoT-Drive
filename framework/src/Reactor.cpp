@@ -99,7 +99,13 @@ static funcVector SetFuncVec(fd_set& readFds, fd_set& writeFds, std::map<fdAndMo
         int currFd = it.first.first;
         Mode currMode = it.first.second;
 
-        if (FD_ISSET(currFd, &readFds) || FD_ISSET(currFd, &writeFds))
+        bool readReady = FD_ISSET(currFd, &readFds);
+        bool writeReady = FD_ISSET(currFd, &writeFds);
+        bool fire = (currMode == Mode::READ && readReady) ||
+                    (currMode == Mode::WRITE && writeReady) ||
+                    (currMode == Mode::READ_AND_WRITE && (readReady || writeReady));
+
+        if (fire)
         {
             retVal.push_back(fdModeToCB[fdAndMode(currFd, currMode)]);
         }
