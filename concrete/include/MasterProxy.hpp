@@ -1,6 +1,7 @@
 #pragma once
 
 #include <arpa/inet.h>
+#include <string>
 
 #include "Message.hpp"
 #include "ResponseMessage.hpp"
@@ -13,6 +14,9 @@ namespace ilrd_166_7
     {
     public:
         explicit MasterProxy();
+
+        // Must be called before the first Handleton<MasterProxy>::GetInstance().
+        static void Configure(u_int16_t listen_port, const std::string &file_path);
         ~MasterProxy();
 
         std::shared_ptr<IKeyArgs> GetKeyArgs(fdAndMode key) override;

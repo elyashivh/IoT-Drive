@@ -98,7 +98,7 @@ namespace ilrd_166_7
         return m_size;
     }
 
-    WriteMessage::WriteMessage() {}
+    WriteMessage::WriteMessage() : m_offset(0), m_size(0), m_buffer(nullptr) {}
 
     WriteMessage::WriteMessage(const UID &uid, uint32_t offset, uint32_t size, const char *buffer)
         : AbstractMessage(AbstractMessage::WRITE, uid), m_offset(offset), m_size(size)
@@ -148,6 +148,7 @@ namespace ilrd_166_7
         m_size = *(uint32_t *)buffer;
         buffer += sizeof(m_size);
 
+        delete[] m_buffer;
         m_buffer = new char[m_size];
 
         memcpy(m_buffer, buffer, m_size);

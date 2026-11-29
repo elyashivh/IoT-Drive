@@ -1,23 +1,14 @@
 #include "MinionProxy.hpp"
 #include "RAIDManager.hpp"
+#include "DriveConfig.hpp"
 
 namespace ilrd_166_7
 {
-    static const size_t MB = 1 << 20;
-
-    static const int MINION_NUM = 3;
-    static const int MINION_SIZE = 8 * MB;
-    static const int BLOCK_SIZE = 4 * MB;
-    static const int PORT_0 = 8000;
-    // static const char *PI_IP = "10.1.0.5";
-
     RAIDManager::RAIDManager()
     {
-        int i = 0;
-
-        for (; i < MINION_NUM; ++i)
+        for (int i = 0; i < config::MINION_NUM; ++i)
         {
-            m_minions.push_back(std::make_shared<MinionProxy>(PORT_0 + (i * 100)));
+            m_minions.push_back(std::make_shared<MinionProxy>(config::MinionPort(i), config::MINION_IP));
         }
     }
 
@@ -25,12 +16,24 @@ namespace ilrd_166_7
     {
         Minions result = {};
 
-        result.m_primaryMinion = m_minions[(offset / BLOCK_SIZE)];
-        result.m_primaryOffset = offset % BLOCK_SIZE;
+        size_t block = offset / config::BLOCK_SIZE;
 
-        result.m_backupMinion = m_minions[((offset / BLOCK_SIZE) + 1) % MINION_NUM];
-        result.m_backupOffset = (offset % BLOCK_SIZE) + BLOCK_SIZE;
+        result.m_primaryMinion = m_minions[block];
+        result.m_primaryOffset = offset % config::BLOCK_SIZE;
+
+        result.m_backupMinion = m_minions[(block + 1) % config::MINION_NUM];
+        result.m_backupOffset = (offset % config::BLOCK_SIZE) + config::BLOCK_SIZE;
 
         return result;
+    }
+
+    bool RAIDManager::IsValidRange(size_t offset, size_t size)
+    {
+        if (size == 0 || offset >= config::DRIVE_SIZE || size > config::DRIVE_SIZE - offset)
+        {
+            return false;
+        }
+
+        return (offset % config::BLOCK_SIZE) + size <= config::BLOCK_SIZE;
     }
 }

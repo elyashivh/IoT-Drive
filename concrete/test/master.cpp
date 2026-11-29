@@ -34,7 +34,6 @@ int main()
     int nbd_fd = nbd_proxy->GetFD();
 
     plist.push_back({{nbd_fd, Mode::READ}, nbd_proxy});
-    plist.push_back({{nbd_fd, Mode::WRITE}, nbd_proxy});
 
     clist.push_back({0, &ReadCommand::CreateReadCommand});
     clist.push_back({1, &WriteCommand::CreateWriteCommand});

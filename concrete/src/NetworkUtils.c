@@ -144,7 +144,6 @@ void UDPSendTo(int socket_fd, const char *message, uint32_t size, const struct s
         perror("Sendto failed");
         exit(EXIT_FAILURE);
     }
-    printf("\033[0;32mUDP Message sent\033[0m\n");
 }
 
 void UDPReceiveFrom(int socket_fd, char *buffer, uint32_t size, int mode, const struct sockaddr_in *addr)
@@ -156,7 +155,6 @@ void UDPReceiveFrom(int socket_fd, char *buffer, uint32_t size, int mode, const 
         perror("Recvfrom failed");
         exit(EXIT_FAILURE);
     }
-    printf("\033[35mUDP Received: \033[0m%s\n", buffer);
 }
 
 void UDPBroadcast(int socket_fd, struct sockaddr_in *broadcast_addr)

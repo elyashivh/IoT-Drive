@@ -1,4 +1,7 @@
 #include <iostream>
+#include <cerrno>
+#include <cstring>
+#include <stdexcept>
 
 #include "FileProxy.hpp"
 
@@ -10,7 +13,7 @@ namespace ilrd_166_7
 
         if (m_fd == -1)
         {
-            std::cerr << "open fail\n";
+            throw std::runtime_error("FileProxy: cannot open " + file_name + ": " + strerror(errno));
         }
     }
 

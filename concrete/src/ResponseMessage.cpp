@@ -117,7 +117,6 @@ namespace ilrd_166_7
         return
             sizeof(uint32_t) +
             AbstractResponseMessage::GetMessageSize() +
-            sizeof(uint8_t) +
             sizeof(m_size) +
             m_size;
     }
@@ -132,10 +131,10 @@ namespace ilrd_166_7
         return m_buffer;
     }
 
-    ResponseWriteMessage::ResponseWriteMessage() {}
+    ResponseWriteMessage::ResponseWriteMessage() : m_size(0) {}
 
     ResponseWriteMessage::ResponseWriteMessage(const UID &uid, uint8_t status)
-        : AbstractResponseMessage(MSG_TYPE::WRITE, uid, status) {}
+        : AbstractResponseMessage(MSG_TYPE::WRITE, uid, status), m_size(0) {}
 
     char *ResponseWriteMessage::ToBuffer(char *buffer)
     {
@@ -158,7 +157,7 @@ namespace ilrd_166_7
 
     uint32_t ResponseWriteMessage::GetMessageSize() const
     {
-        return sizeof(uint32_t) + AbstractResponseMessage::GetMessageSize() + sizeof(uint8_t);
+        return sizeof(uint32_t) + AbstractResponseMessage::GetMessageSize();
     }
 
     uint32_t ResponseWriteMessage::GetSize() const

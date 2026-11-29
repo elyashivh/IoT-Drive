@@ -16,6 +16,7 @@
 #include "NBDServer.hpp"
 #include "MasterReadArgs.hpp"
 #include "MasterWriteArgs.hpp"
+#include "DriveConfig.hpp"
 
 #ifndef BUSE_DEBUG
 #define BUSE_DEBUG (1)
@@ -42,7 +43,7 @@ using namespace std;
 namespace ilrd_166_7
 {
 
-    static const uint32_t DRIVE_SIZE = 1024 * 1024 * 4 * 3;
+    static const uint32_t DRIVE_SIZE = config::DRIVE_SIZE;
     // static char MINIONS[DRIVE_SIZE]{0};
     // static int read_req_num = 1;
     // static int write_req_num = 1;
@@ -195,6 +196,9 @@ namespace ilrd_166_7
 
     void NBDServer::Respond(char handle[8], uint32_t size, const char *buffer)
     {
+        // Header and payload must reach the kernel back to back.
+        std::lock_guard<std::mutex> lock(m_write_lock);
+
         if (SendStatus(handle, 0) != 0)
         {
             return;
@@ -208,6 +212,8 @@ namespace ilrd_166_7
 
     void NBDServer::Respond(char handle[8], uint8_t status)
     {
+        std::lock_guard<std::mutex> lock(m_write_lock);
+
         SendStatus(handle, status);
     }
 
